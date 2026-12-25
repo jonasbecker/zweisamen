@@ -1,0 +1,79 @@
+# Zweisamen on your own server: database, app, the 5-minute tick and (optional) Caddy for HTTPS.
+# All settings come from .env – template: .env.server.example, guide: docs/SERVER.md.
+name: zweisamen
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zweisamen
+      POSTGRES_DB: zweisamen
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zweisamen -d zweisamen"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    image: zweisamen
+    init: true
+    restart: unless-stopped
+    # Work after a response (event reading, deck refill) may finish before the container stops.
+    stop_grace_period: 30s
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      APP_URL: https://${DOMAIN:?missing in .env}
+      DATABASE_URL: postgresql://zweisamen:${POSTGRES_PASSWORD}@db:5432/zweisamen
+      PHOTO_DIR: /data/photos
+    volumes:
+      - photos:/data/photos
+    # Only reachable from the server itself: the way in is the reverse proxy (HTTPS).
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # Rounds, suggestions and reminders (on Vercel this is cron-job.org).
+  cron:
+    image: zweisamen
+    pull_policy: never
+    init: true
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?missing in .env}
+      TICK_URL: http://app:3000/api/cron/tick
+    command: ["node", "scripts/tick-loop.mjs"]
+
+  # HTTPS with an automatic certificate. Off when the server already has a reverse proxy (COMPOSE_PROFILES= in .env).
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["caddy"]
+    restart: unless-stopped
+    depends_on:
+      - app
+    command: ["caddy", "reverse-proxy", "--from", "${DOMAIN}", "--to", "app:3000"]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy:/data
+
+volumes:
+  db:
+  photos:
+  caddy:

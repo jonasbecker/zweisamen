@@ -25,6 +25,8 @@ const schema = z.object({
   WEATHER_API_BASE_URL: z.url().default("https://api.open-meteo.com"),
   // Photos (Vercel Blob, private store). Vercel sets it when the store is connected.
   BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
+  // Photos on your own server: an absolute folder that survives updates (docker-compose.yml sets it to a volume).
+  PHOTO_DIR: z.string().startsWith("/").optional(),
   // Only for tests (and only with ENABLE_DEV_TOOLS=1): event sources on localhost/http.
   ALLOW_PRIVATE_EVENT_URLS: z.enum(["0", "1"]).optional(),
   // Only for tests: where shared TikTok/YouTube links are looked up (oEmbed).
@@ -48,8 +50,10 @@ export type Env = {
   /** Claude is configured (event sources are read). */
   ai: boolean;
   allowPrivateEventUrls: boolean;
-  /** Where photos go: Vercel Blob, a local folder (dev only) or nowhere (feature off). */
+  /** Where photos go: Vercel Blob, a local folder (own server or dev) or nowhere (feature off). */
   photoStorage: "blob" | "local" | null;
+  /** The folder of the "local" storage; null = the development default (.data/photos). */
+  photoDir: string | null;
   weatherApiBaseUrl: string;
   anthropicBaseUrl: string;
   oembed: { tiktok: string; youtube: string };
@@ -96,7 +100,8 @@ export function env(): Env {
     oembed: production
       ? { tiktok: "https://www.tiktok.com/oembed", youtube: "https://www.youtube.com/oembed" }
       : { tiktok: e.TIKTOK_OEMBED_URL, youtube: e.YOUTUBE_OEMBED_URL },
-    photoStorage: e.BLOB_READ_WRITE_TOKEN ? "blob" : !production && devTools ? "local" : null,
+    photoStorage: e.BLOB_READ_WRITE_TOKEN ? "blob" : !production && (e.PHOTO_DIR || devTools) ? "local" : null,
+    photoDir: e.PHOTO_DIR ?? null,
   };
   return cached;
 }

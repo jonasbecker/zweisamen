@@ -1,0 +1,12 @@
+.git
+.github
+.claude
+.next
+.data
+.pgdata
+.vercel
+.env*
+node_modules
+coverage
+docs
+e2e

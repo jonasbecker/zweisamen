@@ -1,5 +1,5 @@
-// Where photo files live: a private Vercel Blob store in production, a local
-// folder for development and tests. The rest of the app only sees this interface.
+// Where photo files live: a private Vercel Blob store, or a local folder on
+// your own server (PHOTO_DIR) and for development and tests. The rest of the app only sees this interface.
 import "server-only";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -27,18 +27,19 @@ const blobStore: PhotoStore = {
   },
 };
 
-const LOCAL_ROOT = path.join(process.cwd(), ".data", "photos");
+const DEV_ROOT = path.join(process.cwd(), ".data", "photos");
+const localPath = (pathname: string) => path.join(/* turbopackIgnore: true */ env().photoDir ?? DEV_ROOT, pathname);
 
-/** Only for development/tests (ENABLE_DEV_TOOLS=1 without a Blob token). */
+/** Own server (PHOTO_DIR), development and tests (ENABLE_DEV_TOOLS=1 without a Blob token). */
 const localStore: PhotoStore = {
   async put(pathname, bytes, contentType) {
-    const file = path.join(LOCAL_ROOT, pathname);
+    const file = localPath(pathname);
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, bytes);
     await writeFile(`${file}.type`, contentType);
   },
   async read(pathname) {
-    const file = path.join(LOCAL_ROOT, pathname);
+    const file = localPath(pathname);
     try {
       const [body, contentType] = await Promise.all([readFile(file), readFile(`${file}.type`, "utf8")]);
       return { body: new Uint8Array(body), contentType };
@@ -47,7 +48,7 @@ const localStore: PhotoStore = {
     }
   },
   async remove(pathnames) {
-    await Promise.all(pathnames.flatMap((p) => [rm(path.join(LOCAL_ROOT, p), { force: true }), rm(path.join(LOCAL_ROOT, `${p}.type`), { force: true })]));
+    await Promise.all(pathnames.flatMap((p) => [rm(localPath(p), { force: true }), rm(localPath(`${p}.type`), { force: true })]));
   },
 };
 

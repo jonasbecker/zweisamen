@@ -40,4 +40,11 @@ describe("env", () => {
       anthropicBaseUrl: "https://api.anthropic.com",
     });
   });
+  it("own server: photos go to PHOTO_DIR, without dev tools", async () => {
+    const e = await loadEnv({ ENABLE_DEV_TOOLS: "0", PHOTO_DIR: "/data/photos" });
+    expect(e).toMatchObject({ devTools: false, photoStorage: "local", photoDir: "/data/photos" });
+  });
+  it("without a Blob store, PHOTO_DIR or dev tools there are no photos", async () => {
+    expect(await loadEnv({ ENABLE_DEV_TOOLS: "0" })).toMatchObject({ photoStorage: null, photoDir: null });
+  });
 });

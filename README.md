@@ -4,7 +4,7 @@ Eine kleine PWA für genau ein Paar: Sie erinnert euch daran, regelmäßig Dates
 schlägt freie gemeinsame Zeiten aus euren Google-Kalendern vor und verwaltet eure
 gemeinsame Ideen-Wunschliste.
 
-- **Setup & Deployment:** [docs/SETUP.md](docs/SETUP.md)
+- **Setup & Deployment:** [docs/SETUP.md](docs/SETUP.md) (Vercel) oder [docs/SERVER.md](docs/SERVER.md) (eigener Server mit Docker)
 - **Plan, Entscheidungen, Meilensteine:** [docs/PLAN.md](docs/PLAN.md)
 
 ## Stand

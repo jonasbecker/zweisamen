@@ -1,5 +1,7 @@
 # Setup-Anleitung
 
+> Lieber auf dem eigenen Server statt bei Vercel? → [SERVER.md](SERVER.md)
+
 Alles, was du einmalig von Hand einrichten musst. Dauer: etwa 30–40 Minuten.
 Reihenfolge einhalten, weil spätere Schritte Werte aus früheren brauchen.
 

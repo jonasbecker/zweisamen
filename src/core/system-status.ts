@@ -89,8 +89,8 @@ function aiRow(facts: StatusFacts): StatusRow {
 function photosRow(facts: StatusFacts): StatusRow {
   const label = "Fotos";
   if (facts.photos === "blob") return { key: "photos", label, level: "ok", detail: "Vercel Blob (privat)" };
-  if (facts.photos === "local") return { key: "photos", label, level: "ok", detail: "Lokaler Ordner (nur Entwicklung)" };
-  return { key: "photos", label, level: "off", detail: "Nicht eingerichtet (BLOB_READ_WRITE_TOKEN fehlt)" };
+  if (facts.photos === "local") return { key: "photos", label, level: "ok", detail: "Ordner auf dem Server" };
+  return { key: "photos", label, level: "off", detail: "Nicht eingerichtet (BLOB_READ_WRITE_TOKEN oder PHOTO_DIR fehlt)" };
 }
 
 function errorsRow(facts: StatusFacts): StatusRow {
