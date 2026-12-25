@@ -7,6 +7,7 @@ der 5-Minuten-Cron, Fotos (als Dateien) und auf Wunsch Caddy, der das HTTPS-Zert
 
 - Einen Linux-Server mit Docker und Docker Compose (`docker compose version`). Der Build braucht etwas Speicher –
   bei weniger als 2 GB RAM vorher Swap anlegen.
+- **Mit Tailscale** (z. B. Homelab): sonst nichts – siehe „Mit Tailscale“. Die nächsten zwei Punkte gelten nur ohne.
 - Eine **Domain oder Subdomain**, deren DNS-Eintrag (A/AAAA) auf den Server zeigt. Eine nackte IP reicht nicht:
   Google-Login und Push gehen nur mit HTTPS und richtiger Domain.
 - Offene Ports 80 und 443.
@@ -28,6 +29,14 @@ git clone https://github.com/jonasbecker/zweisamen.git && cd zweisamen
 ```
 
 ## 3. Einstellungen
+
+Der Assistent fragt alles ab, erzeugt die Secrets und schreibt `.env`. Am Ende zeigt er die nächsten Befehle:
+
+```bash
+./scripts/setup-server.sh
+```
+
+Oder von Hand:
 
 ```bash
 cp .env.server.example .env && chmod 600 .env
@@ -72,6 +81,22 @@ Die Tabellen legt die App beim Start selbst an. Nach ein, zwei Minuten: `https:/
 **Einstellungen → Läuft alles?** ansehen. Weiter mit „Meilenstein 1 testen“ in `docs/SETUP.md`, Schritt 5
 (cron-job.org und Vercel Blob entfallen).
 
+## Mit Tailscale
+
+Läuft Tailscale auf dem Server, braucht es keine Domain und keine offenen Ports: Die App bekommt die Adresse
+`https://SERVER.TAILNET.ts.net:8443` mit echtem Zertifikat. Port 443 bleibt für anderes frei. Der Assistent schlägt
+die Adresse vor; von Hand sind es `DOMAIN=SERVER.TAILNET.ts.net:8443`, `COMPOSE_PROFILES=` und ein freier `APP_PORT`.
+Nach dem Starten einmal:
+
+```bash
+sudo tailscale serve --bg --https=8443 http://127.0.0.1:APP_PORT
+```
+
+Das gilt auch nach einem Neustart weiter. Erreichbar ist die App dann nur für Geräte in deinem Tailnet: Auf beiden
+Handys muss Tailscale laufen, die zweite Person lädst du in der Tailscale-Verwaltung ein. Soll es ohne Tailscale auf
+den Handys gehen, macht `tailscale funnel` statt `tailscale serve` die App öffentlich erreichbar (Login weiter nur für
+`ALLOWED_EMAILS`).
+
 ## Betrieb
 
 Update einspielen:
@@ -112,6 +137,7 @@ docker compose exec -T app tar -C /data/photos -xzf - < zweisamen-fotos.tar.gz
 
 Nimmt Datenbank (Neon) und Fotos (Vercel Blob) mit. Die alten Daten werden nur gelesen und bleiben, wie sie sind.
 Schritte 1 bis 3 von oben zuerst, Schritt 4 (Starten) übernimmt der Umzug.
+Mit dem Assistenten (`./scripts/setup-server.sh`) sind die Punkte 1 und 2 schon erledigt.
 
 1. In `.env` bei `TOKEN_ENCRYPTION_KEY` und `VAPID_*` die **alten Werte von Vercel** eintragen, nicht die neu erzeugten.
    Sonst müsst ihr Kalender und Push neu einrichten.
