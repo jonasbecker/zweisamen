@@ -20,6 +20,9 @@ der 5-Minuten-Cron, Fotos (als Dateien) und auf Wunsch Caddy, der das HTTPS-Zert
 
 ## 2. Code holen
 
+Ab hier läuft alles **auf dem Server**, nicht auf deinem Rechner. Also zuerst anmelden (Name und Adresse stehen beim
+Anbieter): `ssh NAME@DEIN-SERVER`. Danach steht links im Terminal der Name des Servers.
+
 ```bash
 git clone https://github.com/jonasbecker/zweisamen.git && cd zweisamen
 ```
@@ -107,6 +110,33 @@ docker compose exec -T app tar -C /data/photos -xzf - < zweisamen-fotos.tar.gz
 
 ## Umzug von Vercel
 
-Die alten Werte von `TOKEN_ENCRYPTION_KEY` und `VAPID_*` übernehmen, sonst müsst ihr Kalender und Push neu verbinden.
-Datenbank (Neon) und Fotos (Vercel Blob) ziehen nicht von selbst um. Push ist an die Domain gebunden: nach einem
-Wechsel der Adresse beide die App neu installieren und Push neu aktivieren.
+Nimmt Datenbank (Neon) und Fotos (Vercel Blob) mit. Die alten Daten werden nur gelesen und bleiben, wie sie sind.
+Schritte 1 bis 3 von oben zuerst, Schritt 4 (Starten) übernimmt der Umzug.
+
+1. In `.env` bei `TOKEN_ENCRYPTION_KEY` und `VAPID_*` die **alten Werte von Vercel** eintragen, nicht die neu erzeugten.
+   Sonst müsst ihr Kalender und Push neu einrichten.
+2. Auf dem Server im Ordner `zweisamen` die Datei `.env.vercel` anlegen (`nano .env.vercel`), mit zwei Zeilen:
+
+   ```
+   DATABASE_URL_UNPOOLED=postgresql://…
+   BLOB_READ_WRITE_TOKEN=vercel_blob_rw_…
+   ```
+
+   Die erste steht in Neon unter **Connect** (Connection pooling = aus), die zweite bei Vercel im Blob-Speicher bzw.
+   unter **Environment Variables**. Ohne Fotos entfällt die zweite.
+3. cron-job.org pausieren und die App bis zum Ende nicht benutzen – was danach noch bei Vercel passiert, fehlt sonst.
+4. Umziehen:
+
+   ```bash
+   ./scripts/move-from-vercel.sh
+   ```
+
+   Am Ende steht „✓ Umgezogen“. Bricht er ab, steht die Ursache darüber. Gibt es auf dem Server schon Nutzer, macht
+   er nur mit `--force` weiter: damit werden die Daten auf dem Server durch die alten **ersetzt**.
+5. App auf dem Server öffnen und prüfen: Dates, Ideen, Fotos, **Einstellungen → Läuft alles?**
+6. Dann die App bei Vercel pausieren und `.env.vercel` löschen (`rm .env.vercel`). Laufen beide weiter, verschicken
+   beide Erinnerungen und eure Daten laufen auseinander. Neon und Blob erst löschen, wenn auf dem Server ein paar Tage
+   alles läuft und es ein Backup gibt.
+
+Mit neuer Adresse: beide melden sich neu an, löschen die alte App vom Home-Bildschirm, installieren die neue und
+schalten Push dort wieder ein.
